@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TikTok LIVE Lovense Control</title>
+    <style>
+        :root {
+            --bg-color: #121212;
+            --card-bg: #1e1e1e;
+            --text-color: #e0e0e0;
+            --accent-color: #00e5ff;
+            --border-color: #333;
+            --success: #4caf50;
+            --error: #f44336;
+            --warn: #ff9800;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        header {
+            background-color: var(--card-bg);
+            padding: 1rem 2rem;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        main {
+            padding: 2rem;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 2rem;
+            max-width: 1400px;
+            margin: 0 auto;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        .card {
+            background-color: var(--card-bg);
+            border-radius: 8px;
+            padding: 1.5rem;
+            border: 1px solid var(--border-color);
+        }
+
+        .card h2 {
+            margin-top: 0;
+            font-size: 1.2rem;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 0.5rem;
+            color: var(--accent-color);
+        }
+
+        .status-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 0.5rem;
+        }
+
+        .status-val {
+            font-weight: bold;
+        }
+
+        .status-on { color: var(--success); }
+        .status-off { color: var(--error); }
+
+        .qr-container {
+            text-align: center;
+            margin: 1rem 0;
+            background: #fff;
+            padding: 10px;
+            border-radius: 4px;
+            display: inline-block;
+        }
+
+        .qr-container img {
+            max-width: 200px;
+        }
+
+        .log-container {
+            height: 300px;
+            overflow-y: auto;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 0.85rem;
+            background: #000;
+            padding: 0.5rem;
+            border-radius: 4px;
+        }
+
+        .log-entry {
+            margin-bottom: 4px;
+            border-bottom: 1px solid #222;
+        }
+
+        .log-time { color: #888; }
+        .log-info { color: #fff; }
+        .log-error { color: var(--error); }
+        .log-warn { color: var(--warn); }
+
+        textarea {
+            width: 100%;
+            height: 250px;
+            background: #2a2a2a;
+            color: #fff;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            padding: 0.5rem;
+            font-family: monospace;
+            box-sizing: border-box;
+        }
+
+        button {
+            background-color: var(--accent-color);
+            color: #000;
+            border: none;
+            padding: 0.7rem 1.2rem;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            margin-top: 1rem;
+            transition: opacity 0.2s;
+        }
+
+        button:hover {
+            opacity: 0.8;
+        }
+
+        button:disabled {
+            background-color: #555;
+            cursor: not-allowed;
+        }
+
+        .queue-item {
+            background: #2a2a2a;
+            padding: 0.5rem;
+            margin-bottom: 0.5rem;
+            border-radius: 4px;
+            font-size: 0.9rem;
+        }
+
+        .grid-full {
+            grid-column: 1 / -1;
+        }
+
+        @media (max-width: 600px) {
+            main {
+                padding: 1rem;
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>TikTok LIVE Lovense</h1>
+        <div id="overall-status">
+            <span id="connection-dot" style="display:inline-block; width:12px; height:12px; border-radius:50%; background:#f44336; margin-right:5px;"></span>
+            <span id="connection-text">切断中</span>
+        </div>
+    </header>
+
+    <main>
+        <!-- Status Card -->
+        <section class="card">
+            <h2>Lovense 接続状態</h2>
+            <div class="status-item">
+                <span>App接続:</span>
+                <span id="app-status" class="status-val status-off">OFF</span>
+            </div>
+            <div class="status-item">
+                <span>トイ接続:</span>
+                <span id="toy-status" class="status-val status-off">0 toys</span>
+            </div>
+            <div id="qr-section" style="display:none; text-align: center;">
+                <p>Lovense Remote Appでスキャンしてください</p>
+                <div class="qr-container">
+                    <img id="qr-image" src="" alt="QR Code">
+                </div>
+            </div>
+            <button id="btn-connect">Lovenseに接続</button>
+        </section>
+
+        <!-- Queue Card -->
+        <section class="card">
+            <h2>待機キュー (<span id="queue-count">0</span>)</h2>
+            <div id="queue-list" style="max-height: 250px; overflow-y: auto;">
+                <p style="color:#666">キューは空です</p>
+            </div>
+        </section>
+
+        <!-- Test Card -->
+        <section class="card">
+            <h2>テスト送信</h2>
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                <input type="text" id="test-gift-name" placeholder="ギフト名" value="Rose" style="padding:5px;">
+                <input type="number" id="test-repeat" placeholder="回数" value="1" style="padding:5px;">
+            </div>
+            <button id="btn-test">テスト送信</button>
+        </section>
+
+        <!-- Config Card -->
+        <section class="card grid-full">
+            <h2>ギフト設定 (JSON)</h2>
+            <textarea id="config-editor"></textarea>
+            <button id="btn-save-config">設定を保存</button>
+        </section>
+
+        <!-- Log Card -->
+        <section class="card grid-full">
+            <h2>イベントログ</h2>
+            <div id="event-logs" class="log-container"></div>
+        </section>
+
+        <!-- Raw Payload Card -->
+        <section class="card grid-full">
+            <h2>Webhook Raw Payload (直近)</h2>
+            <div id="raw-payloads" class="log-container"></div>
+        </section>
+    </main>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
